@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+pydantic
+httpx
+google-cloud-pubsub
+google-cloud-bigquery
+google-cloud-firestore
+google-cloud-tasks
+google-cloud-secret-manager
+google-cloud-logging
+google-cloud-monitoring
+google-cloud-trace
+google-auth
+python-jose
+langchain
+vertexai

@@ -1,0 +1,9 @@
+topics:
+  - name: tpm.events.raw
+  - name: tpm.events.normalized
+  - name: tpm.alerts.blockers
+subscriptions:
+  - name: tpm.ingestion.worker
+    topic: tpm.events.raw
+  - name: tpm.analytics.writer
+    topic: tpm.events.normalized

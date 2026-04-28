@@ -1,0 +1,29 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: tpm-platform-backend
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "20"
+    spec:
+      containerConcurrency: 100
+      timeoutSeconds: 300
+      serviceAccountName: tpm-platform-runtime
+      containers:
+        - image: us-central1-docker.pkg.dev/PROJECT_ID/tpm-platform/backend:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: ENVIRONMENT
+              value: prod
+            - name: GCP_PROJECT_ID
+              value: PROJECT_ID
+            - name: FIRESTORE_DATABASE
+              value: "(default)"
+            - name: VERTEX_LOCATION
+              value: us-central1
