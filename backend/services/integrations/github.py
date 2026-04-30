@@ -67,11 +67,15 @@ class GitHubClient:
                     continue
 
                 for pr in pulls_response.json():
+                    created_at = self._to_datetime(pr.get("created_at"))
                     updated_at = self._to_datetime(pr.get("updated_at"))
                     merged_at = pr.get("merged_at")
                     state = "merged" if merged_at else str(pr.get("state", "unknown")).lower()
                     ci_status = self._get_commit_ci_status(client, owner, repo, (pr.get("head") or {}).get("sha"))
                     requested_reviewers = pr.get("requested_reviewers") or []
+                    merged_at_dt = self._to_datetime(merged_at) if merged_at else None
+                    review_comments_count = int(pr.get("review_comments", 0) or 0)
+                    comments_count = int(pr.get("comments", 0) or 0)
 
                     activities.append(
                         {
@@ -84,8 +88,13 @@ class GitHubClient:
                             "state": state,
                             "hours_since_activity": round((now - updated_at).total_seconds() / 3600, 2),
                             "ci_status": ci_status,
+                            "created_at": created_at,
+                            "updated_at": updated_at,
+                            "merged_at": merged_at_dt,
                             "repo": full_repo,
                             "title": pr.get("title", ""),
+                            "review_activity_count": review_comments_count + comments_count,
+                            "requested_reviewers_count": len(requested_reviewers),
                             "is_waiting_review": state == "open" and len(requested_reviewers) > 0,
                         }
                     )

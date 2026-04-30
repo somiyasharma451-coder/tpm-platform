@@ -26,6 +26,8 @@ async def dashboard_summary() -> DashboardSummary:
 
     blockers = BlockerDetector().detect([*jira_items, *slack_items])
     stale_prs = [pr for pr in github_items if int(pr.get("hours_since_activity", 0)) > 48]
+    stale_prs_24h = [pr for pr in github_items if int(pr.get("hours_since_activity", 0)) > 24]
+    stale_prs_72h = [pr for pr in github_items if int(pr.get("hours_since_activity", 0)) > 72]
     open_prs = [pr for pr in github_items if str(pr.get("state", "")).lower() == "open"]
     merged_last_24h = [
         pr
@@ -36,6 +38,23 @@ async def dashboard_summary() -> DashboardSummary:
     ]
     waiting_review_prs = [pr for pr in open_prs if bool(pr.get("is_waiting_review"))]
     ci_failing_prs = [pr for pr in github_items if str(pr.get("ci_status", "")).lower() == "failing"]
+    unreviewed_open_prs = [pr for pr in open_prs if int(pr.get("review_activity_count", 0)) == 0]
+    reviewable_merged_prs = [
+        pr
+        for pr in github_items
+        if str(pr.get("state", "")).lower() == "merged"
+        and isinstance(pr.get("created_at"), datetime)
+        and isinstance(pr.get("merged_at"), datetime)
+    ]
+    avg_review_time_hours = (
+        round(
+            sum((pr["merged_at"] - pr["created_at"]).total_seconds() / 3600 for pr in reviewable_merged_prs)
+            / len(reviewable_merged_prs),
+            2,
+        )
+        if reviewable_merged_prs
+        else 0.0
+    )
     now = datetime.now(tz=timezone.utc)
 
     program_buckets: dict[str, list[dict[str, object]]] = defaultdict(list)
@@ -83,9 +102,13 @@ async def dashboard_summary() -> DashboardSummary:
         "overdue": overdue_count,
         "blocked": len(blockers),
         "stale_prs": len(stale_prs),
+        "stale_prs_24h": len(stale_prs_24h),
+        "stale_prs_72h": len(stale_prs_72h),
         "open_prs": len(open_prs),
         "merged_prs_24h": len(merged_last_24h),
         "prs_waiting_review": len(waiting_review_prs),
+        "unreviewed_open_prs": len(unreviewed_open_prs),
+        "avg_review_time_hours": avg_review_time_hours,
         "ci_failing_prs": len(ci_failing_prs),
         "milestones_at_risk": sum(
             1 for item in milestones if int(item.get("days_until_due", 999)) <= 7 and int(item.get("completion_percent", 100)) < 70
