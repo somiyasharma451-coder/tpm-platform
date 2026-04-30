@@ -56,6 +56,10 @@ body {
   gap: 12px;
 }
 
+.github-metric-grid {
+  margin-top: 12px;
+}
+
 .metric-card {
   background: #ffffff;
   border: 1px solid #dbe4ff;

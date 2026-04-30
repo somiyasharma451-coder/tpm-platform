@@ -87,6 +87,47 @@ export function Dashboard() {
 
       <section className="panel">
         <div className="panel-title-row">
+          <h2>GitHub Delivery Insights</h2>
+          <span>Live PR and review health</span>
+        </div>
+        <div className="metric-grid github-metric-grid">
+          <article className="metric-card">
+            <span>Open PRs</span>
+            <strong>{data.totals.open_prs ?? 0}</strong>
+          </article>
+          <article className="metric-card">
+            <span>Merged (24h)</span>
+            <strong>{data.totals.merged_prs_24h ?? 0}</strong>
+          </article>
+          <article className="metric-card">
+            <span>Waiting Review</span>
+            <strong>{data.totals.prs_waiting_review ?? 0}</strong>
+          </article>
+          <article className="metric-card">
+            <span>CI Failing PRs</span>
+            <strong>{data.totals.ci_failing_prs ?? 0}</strong>
+          </article>
+          <article className="metric-card">
+            <span>Stale PRs (24h+)</span>
+            <strong>{data.totals.stale_prs_24h ?? 0}</strong>
+          </article>
+          <article className="metric-card">
+            <span>Stale PRs (72h+)</span>
+            <strong>{data.totals.stale_prs_72h ?? 0}</strong>
+          </article>
+          <article className="metric-card">
+            <span>Unreviewed Open PRs</span>
+            <strong>{data.totals.unreviewed_open_prs ?? 0}</strong>
+          </article>
+          <article className="metric-card">
+            <span>Avg Review Time (hrs)</span>
+            <strong>{Number(data.totals.avg_review_time_hours ?? 0).toFixed(1)}</strong>
+          </article>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-title-row">
           <h2>Program Health</h2>
           <span>{data.programs.length} active programs</span>
         </div>
