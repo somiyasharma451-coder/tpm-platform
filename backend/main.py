@@ -1,10 +1,15 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 from backend.routes import analyze, ask, briefing, dashboard
 
-load_dotenv()
+# Load .env from project root (parent of backend/), regardless of cwd when uvicorn starts.
+_project_root = Path(__file__).resolve().parent.parent
+# override=True ensures values from .env replace empty/incorrect shell exports (common during local dev).
+load_dotenv(_project_root / ".env", override=True)
 
 
 def create_app() -> FastAPI:

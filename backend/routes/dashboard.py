@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import APIRouter
 
@@ -18,12 +19,23 @@ router = APIRouter()
 @router.get("/summary", response_model=DashboardSummary)
 async def dashboard_summary() -> DashboardSummary:
     jira_items = JiraClient().fetch_active_work()
-    github_items = GitHubClient().fetch_pr_activity()
+    github_client = GitHubClient()
+    github_items = github_client.fetch_pr_activity()
     slack_items = SlackClient().fetch_signal_messages()
     milestones = CalendarClient().fetch_milestones()
 
     blockers = BlockerDetector().detect([*jira_items, *slack_items])
     stale_prs = [pr for pr in github_items if int(pr.get("hours_since_activity", 0)) > 48]
+    open_prs = [pr for pr in github_items if str(pr.get("state", "")).lower() == "open"]
+    merged_last_24h = [
+        pr
+        for pr in github_items
+        if str(pr.get("state", "")).lower() == "merged"
+        and isinstance(pr.get("event_ts"), datetime)
+        and (datetime.now(tz=timezone.utc) - pr["event_ts"]).total_seconds() <= 24 * 3600
+    ]
+    waiting_review_prs = [pr for pr in open_prs if bool(pr.get("is_waiting_review"))]
+    ci_failing_prs = [pr for pr in github_items if str(pr.get("ci_status", "")).lower() == "failing"]
     now = datetime.now(tz=timezone.utc)
 
     program_buckets: dict[str, list[dict[str, object]]] = defaultdict(list)
@@ -71,6 +83,10 @@ async def dashboard_summary() -> DashboardSummary:
         "overdue": overdue_count,
         "blocked": len(blockers),
         "stale_prs": len(stale_prs),
+        "open_prs": len(open_prs),
+        "merged_prs_24h": len(merged_last_24h),
+        "prs_waiting_review": len(waiting_review_prs),
+        "ci_failing_prs": len(ci_failing_prs),
         "milestones_at_risk": sum(
             1 for item in milestones if int(item.get("days_until_due", 999)) <= 7 and int(item.get("completion_percent", 100)) < 70
         ),
@@ -82,3 +98,48 @@ async def dashboard_summary() -> DashboardSummary:
 @router.get("/debug-jira")
 async def debug_jira() -> dict[str, object]:
     return JiraClient().debug_connection()
+
+
+@router.get("/debug-github")
+async def debug_github() -> dict[str, object]:
+    return GitHubClient().debug_connection()
+
+
+@router.get("/debug-env")
+async def debug_env() -> dict[str, object]:
+    """Safe diagnostics for local .env loading (does not print secrets)."""
+
+    import os
+
+    env_path = Path(__file__).resolve().parents[2] / ".env"
+    file_exists = env_path.exists()
+
+    parsed: dict[str, str] = {}
+    parse_error = ""
+    if file_exists:
+        try:
+            for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+                line = raw_line.strip().strip("\r")
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                parsed[key.strip()] = value.strip().strip("\r").strip('"').strip("'")
+        except OSError as exc:
+            parse_error = str(exc)
+
+    github_token_in_file = "GITHUB_TOKEN" in parsed
+    github_repos_in_file = "GITHUB_REPOS" in parsed
+    github_token_len_in_file = len(parsed.get("GITHUB_TOKEN", ""))
+    github_repos_value_in_file = parsed.get("GITHUB_REPOS", "")
+
+    return {
+        "env_file_path": str(env_path),
+        "env_file_exists": file_exists,
+        "parse_error": parse_error,
+        "github_token_defined_in_file": github_token_in_file,
+        "github_token_len_in_file": github_token_len_in_file,
+        "github_repos_defined_in_file": github_repos_in_file,
+        "github_repos_value_in_file": github_repos_value_in_file,
+        "process_github_token_len": len(os.getenv("GITHUB_TOKEN", "").strip()),
+        "process_github_repos": os.getenv("GITHUB_REPOS", "").strip(),
+    }

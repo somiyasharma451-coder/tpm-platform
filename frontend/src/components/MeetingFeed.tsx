@@ -1,3 +1,5 @@
+import React from "react";
+
 export function MeetingFeed() {
   return (
     <section className="panel">

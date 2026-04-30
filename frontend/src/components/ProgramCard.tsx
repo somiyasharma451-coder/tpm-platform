@@ -1,3 +1,5 @@
+import React from "react";
+
 type ProgramProps = {
   program: {
     program_name: string;

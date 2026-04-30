@@ -1,3 +1,5 @@
+import React from "react";
+
 type TaskTrackerProps = {
   totals: Record<string, number>;
 };

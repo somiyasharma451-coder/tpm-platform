@@ -1,3 +1,5 @@
+import React from "react";
+
 type BlockerAlertProps = {
   blocked: number;
   stalePrs: number;
